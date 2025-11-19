@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Shipping Service - Pack Calculator</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            padding: 40px;
+        }
+
+        h1 {
+            color: #333;
+            margin-bottom: 10px;
+            font-size: 2em;
+        }
+
+        .subtitle {
+            color: #666;
+            margin-bottom: 30px;
+            font-size: 0.95em;
+        }
+
+        .section {
+            margin-bottom: 30px;
+            padding: 20px;
+            background: #f8f9fa;
+            border-radius: 8px;
+        }
+
+        .section h2 {
+            color: #444;
+            margin-bottom: 15px;
+            font-size: 1.3em;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            color: #555;
+            font-weight: 500;
+        }
+
+        input[type="number"] {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #ddd;
+            border-radius: 6px;
+            font-size: 16px;
+            transition: border-color 0.3s;
+        }
+
+        input[type="number"]:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        button {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 6px;
+            font-size: 16px;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+            font-weight: 500;
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);
+        }
+
+        button:active {
+            transform: translateY(0);
+        }
+
+        .result {
+            margin-top: 20px;
+            padding: 20px;
+            background: #e8f5e9;
+            border-radius: 8px;
+            border-left: 4px solid #4caf50;
+            display: none;
+        }
+
+        .result.error {
+            background: #ffebee;
+            border-left-color: #f44336;
+        }
+
+        .result h3 {
+            color: #2e7d32;
+            margin-bottom: 15px;
+        }
+
+        .result.error h3 {
+            color: #c62828;
+        }
+
+        .pack-list {
+            list-style: none;
+            margin-top: 10px;
+        }
+
+        .pack-item {
+            padding: 10px;
+            margin: 5px 0;
+            background: white;
+            border-radius: 4px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .pack-size {
+            font-weight: bold;
+            color: #667eea;
+        }
+
+        .pack-quantity {
+            color: #666;
+        }
+
+        .summary {
+            margin-top: 15px;
+            padding-top: 15px;
+            border-top: 2px solid #ddd;
+            display: flex;
+            justify-content: space-between;
+            font-weight: 500;
+        }
+
+        .pack-sizes-list {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-top: 10px;
+        }
+
+        .pack-size-badge {
+            background: #667eea;
+            color: white;
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-size: 0.9em;
+        }
+
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 20px;
+            color: #666;
+        }
+
+        .spinner {
+            border: 3px solid #f3f3f3;
+            border-top: 3px solid #667eea;
+            border-radius: 50%;
+            width: 30px;
+            height: 30px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 10px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>📦 Shipping Service</h1>
+        <p class="subtitle">Calculate optimal pack combinations for your orders</p>
+
+        <div class="section">
+            <h2>Current Pack Sizes</h2>
+            <div id="packSizes" class="pack-sizes-list">
+                <span class="loading">Loading...</span>
+            </div>
+        </div>
+
+        <div class="section">
+            <h2>Calculate Packs</h2>
+            <div class="form-group">
+                <label for="orderAmount">Order Amount (items):</label>
+                <input type="number" id="orderAmount" min="0" placeholder="Enter number of items" />
+            </div>
+            <button onclick="calculatePacks()">Calculate</button>
+
+            <div class="loading" id="loading">
+                <div class="spinner"></div>
+                <p>Calculating optimal packs...</p>
+            </div>
+
+            <div class="result" id="result">
+                <h3>Optimal Pack Combination</h3>
+                <ul class="pack-list" id="packList"></ul>
+                <div class="summary">
+                    <span>Total Items: <strong id="totalItems">0</strong></span>
+                    <span>Total Packs: <strong id="totalPacks">0</strong></span>
+                </div>
+            </div>
+        </div>
+
+        <div class="section">
+            <h2>Update Pack Sizes</h2>
+            <div class="form-group">
+                <label for="newPackSizes">Pack Sizes (comma-separated):</label>
+                <input type="text" id="newPackSizes" placeholder="e.g., 250, 500, 1000, 2000, 5000" />
+            </div>
+            <button onclick="updatePackSizes()">Update Pack Sizes</button>
+        </div>
+    </div>
+
+    <script>
+        const API_BASE = '/api';
+
+        // Load pack sizes on page load
+        window.addEventListener('DOMContentLoaded', loadPackSizes);
+
+        async function loadPackSizes() {
+            try {
+                const response = await fetch(`${API_BASE}/packs`);
+                const data = await response.json();
+                displayPackSizes(data.sizes);
+            } catch (error) {
+                console.error('Error loading pack sizes:', error);
+                document.getElementById('packSizes').innerHTML = 
+                    '<span style="color: #f44336;">Error loading pack sizes</span>';
+            }
+        }
+
+        function displayPackSizes(sizes) {
+            const container = document.getElementById('packSizes');
+            container.innerHTML = sizes.map(size => 
+                `<span class="pack-size-badge">${size} items</span>`
+            ).join('');
+        }
+
+        async function calculatePacks() {
+            const amountInput = document.getElementById('orderAmount');
+            const amount = parseInt(amountInput.value);
+
+            if (isNaN(amount) || amount < 0) {
+                showError('Please enter a valid non-negative number');
+                return;
+            }
+
+            const resultDiv = document.getElementById('result');
+            const loadingDiv = document.getElementById('loading');
+            resultDiv.style.display = 'none';
+            loadingDiv.style.display = 'block';
+
+            try {
+                const response = await fetch(`${API_BASE}/calculate`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({ amount: amount })
+                });
+
+                if (!response.ok) {
+                    const error = await response.text();
+                    throw new Error(error);
+                }
+
+                const data = await response.json();
+                displayResult(data);
+            } catch (error) {
+                showError('Error calculating packs: ' + error.message);
+            } finally {
+                loadingDiv.style.display = 'none';
+            }
+        }
+
+        function displayResult(data) {
+            const resultDiv = document.getElementById('result');
+            const packList = document.getElementById('packList');
+            const totalItems = document.getElementById('totalItems');
+            const totalPacks = document.getElementById('totalPacks');
+
+            resultDiv.classList.remove('error');
+            resultDiv.style.display = 'block';
+
+            // Sort packs by size (descending) for better display
+            const sortedPacks = Object.entries(data.packs)
+                .map(([size, qty]) => ({ size: parseInt(size), quantity: qty }))
+                .sort((a, b) => b.size - a.size)
+                .filter(p => p.quantity > 0);
+
+            packList.innerHTML = sortedPacks.map(pack => `
+                <li class="pack-item">
+                    <span class="pack-size">${pack.size} items</span>
+                    <span class="pack-quantity">× ${pack.quantity} pack${pack.quantity !== 1 ? 's' : ''}</span>
+                </li>
+            `).join('');
+
+            totalItems.textContent = data.total_items;
+            totalPacks.textContent = data.total_packs;
+        }
+
+        function showError(message) {
+            const resultDiv = document.getElementById('result');
+            resultDiv.classList.add('error');
+            resultDiv.style.display = 'block';
+            resultDiv.innerHTML = `
+                <h3>Error</h3>
+                <p>${message}</p>
+            `;
+        }
+
+        async function updatePackSizes() {
+            const sizesInput = document.getElementById('newPackSizes');
+            const sizesStr = sizesInput.value.trim();
+
+            if (!sizesStr) {
+                alert('Please enter pack sizes');
+                return;
+            }
+
+            const sizes = sizesStr.split(',')
+                .map(s => parseInt(s.trim()))
+                .filter(s => !isNaN(s) && s > 0);
+
+            if (sizes.length === 0) {
+                alert('Please enter valid pack sizes');
+                return;
+            }
+
+            try {
+                const response = await fetch(`${API_BASE}/packs`, {
+                    method: 'PUT',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({ sizes: sizes })
+                });
+
+                if (!response.ok) {
+                    const error = await response.text();
+                    throw new Error(error);
+                }
+
+                const data = await response.json();
+                displayPackSizes(data.sizes);
+                sizesInput.value = '';
+                alert('Pack sizes updated successfully!');
+            } catch (error) {
+                alert('Error updating pack sizes: ' + error.message);
+            }
+        }
+    </script>
+</body>
+</html>
+
