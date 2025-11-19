@@ -3,18 +3,18 @@ package handlers
 import (
 	"encoding/json"
 	"net/http"
-	"strconv"
 	"shipping-service/internal/models"
 	"shipping-service/internal/services"
+	"strconv"
 )
 
 // PackHandler handles HTTP requests for pack calculations
 type PackHandler struct {
-	calculator *services.PackCalculator
+	calculator services.PackCalculatorInterface
 }
 
 // NewPackHandler creates a new pack handler
-func NewPackHandler(calculator *services.PackCalculator) *PackHandler {
+func NewPackHandler(calculator services.PackCalculatorInterface) *PackHandler {
 	return &PackHandler{
 		calculator: calculator,
 	}
@@ -115,4 +115,3 @@ func (h *PackHandler) CalculatePacksQuery(w http.ResponseWriter, r *http.Request
 	w.Header().Set("Content-Type", "application/json")
 	json.NewEncoder(w).Encode(result)
 }
-

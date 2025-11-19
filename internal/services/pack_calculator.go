@@ -2,37 +2,50 @@ package services
 
 import (
 	"fmt"
-	"sort"
 	"shipping-service/internal/models"
+	"sort"
 )
 
+// PackCalculatorInterface defines the contract for pack calculation operations
+type PackCalculatorInterface interface {
+	CalculateOptimalPacks(orderAmount int) (*models.PackResult, error)
+	GetPackSizes() []int
+	UpdatePackSizes(newSizes []int) error
+}
+
 // PackCalculator handles the logic for calculating optimal pack combinations
+// It implements the PackCalculatorInterface
 type PackCalculator struct {
 	packSizes []int
 }
 
+// Ensure PackCalculator implements PackCalculatorInterface at compile time
+var _ PackCalculatorInterface = (*PackCalculator)(nil)
+
 // NewPackCalculator creates a new pack calculator with the given pack sizes
 // Pack sizes should be sorted in descending order for optimal performance
 func NewPackCalculator(packSizes []int) (*PackCalculator, error) {
-	if len(packSizes) == 0 {
-		return nil, fmt.Errorf("pack sizes cannot be empty")
+	if err := validatePackSizes(packSizes); err != nil {
+		return nil, err
 	}
 
-	// Validate pack sizes (must be positive)
+	sort.Sort(sort.Reverse(sort.IntSlice(packSizes)))
+	return &PackCalculator{
+		packSizes: packSizes,
+	}, nil
+}
+
+func validatePackSizes(packSizes []int) error {
+	if len(packSizes) == 0 {
+		return fmt.Errorf("pack sizes cannot be empty")
+	}
+
 	for _, size := range packSizes {
 		if size <= 0 {
-			return nil, fmt.Errorf("pack sizes must be positive, got: %d", size)
+			return fmt.Errorf("pack sizes must be positive, got: %d", size)
 		}
 	}
-
-	// Create a copy and sort in descending order
-	sizes := make([]int, len(packSizes))
-	copy(sizes, packSizes)
-	sort.Sort(sort.Reverse(sort.IntSlice(sizes)))
-
-	return &PackCalculator{
-		packSizes: sizes,
-	}, nil
+	return nil
 }
 
 // CalculateOptimalPacks calculates the optimal pack combination for a given order amount
@@ -73,7 +86,7 @@ func (pc *PackCalculator) CalculateOptimalPacks(orderAmount int) (*models.PackRe
 	maxAmount := orderAmount + maxPackSize
 
 	dp := make([]*solution, maxAmount+1)
-	
+
 	// Initialize all entries
 	for i := range dp {
 		dp[i] = &solution{
@@ -82,7 +95,7 @@ func (pc *PackCalculator) CalculateOptimalPacks(orderAmount int) (*models.PackRe
 			valid:      false,
 		}
 	}
-	
+
 	// Base case: 0 items requires 0 packs
 	dp[0].valid = true
 	dp[0].totalPacks = 0
@@ -102,7 +115,7 @@ func (pc *PackCalculator) CalculateOptimalPacks(orderAmount int) (*models.PackRe
 
 			// Calculate new solution
 			newTotalPacks := dp[prevAmount].totalPacks + 1
-			
+
 			// Check if this is a better solution (lexicographic: items first, then packs)
 			// Since we're iterating by amount, items are already minimized
 			// We just need to minimize packs
@@ -148,28 +161,16 @@ func (pc *PackCalculator) CalculateOptimalPacks(orderAmount int) (*models.PackRe
 
 // GetPackSizes returns the current pack sizes configuration
 func (pc *PackCalculator) GetPackSizes() []int {
-	sizes := make([]int, len(pc.packSizes))
-	copy(sizes, pc.packSizes)
-	return sizes
+	return pc.packSizes
 }
 
 // UpdatePackSizes updates the pack sizes configuration
 func (pc *PackCalculator) UpdatePackSizes(newSizes []int) error {
-	if len(newSizes) == 0 {
-		return fmt.Errorf("pack sizes cannot be empty")
+	if err := validatePackSizes(newSizes); err != nil {
+		return err
 	}
 
-	for _, size := range newSizes {
-		if size <= 0 {
-			return fmt.Errorf("pack sizes must be positive, got: %d", size)
-		}
-	}
-
-	sizes := make([]int, len(newSizes))
-	copy(sizes, newSizes)
-	sort.Sort(sort.Reverse(sort.IntSlice(sizes)))
-
-	pc.packSizes = sizes
+	sort.Sort(sort.Reverse(sort.IntSlice(newSizes)))
+	pc.packSizes = newSizes
 	return nil
 }
-
